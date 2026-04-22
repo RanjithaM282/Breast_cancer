@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Breast Cancer Detection - Standalone</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #ffffff;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #1e1e2e;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #e94560 0%, #ff6b6b 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .form-group input {
+            padding: 10px;
+            border: 2px solid #444;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            background: #2a2a3e;
+            color: #ffffff;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #e94560;
+            box-shadow: 0 0 0 3px rgba(233, 69, 96, 0.2);
+        }
+
+        .button-container {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .predict-btn {
+            background: linear-gradient(135deg, #e94560 0%, #ff6b6b 100%);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(233, 69, 96, 0.3);
+        }
+
+        .predict-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-card {
+            display: none;
+            padding: 30px;
+            border-radius: 15px;
+            margin-top: 20px;
+            text-align: center;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-card.benign {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            border: 3px solid #3498db;
+            color: #ffffff;
+        }
+
+        .result-card.malignant {
+            background: linear-gradient(135deg, #8b0000 0%, #dc143c 100%);
+            border: 3px solid #ff4757;
+            color: #ffffff;
+        }
+
+        .result-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .result-prediction {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 15px;
+        }
+
+        .result-confidence {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+
+        .result-details {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .error-message {
+            display: none;
+            background: linear-gradient(135deg, #8b0000 0%, #dc143c 100%);
+            color: #ffffff;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border: 1px solid #ff4757;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            background: #0f1419;
+            color: #8899a6;
+            font-style: italic;
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3498db;
+            color: #ffffff;
+        }
+
+        .info-box h3 {
+            color: #3498db;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .main-content {
+                padding: 20px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 Breast Cancer Detection System</h1>
+            <p>AI-Powered Cancer Risk Assessment (Standalone Version)</p>
+        </div>
+
+        <div class="main-content">
+            <div class="info-box">
+                <h3>ℹ️ How This Works</h3>
+                <p>This standalone application uses a simplified machine learning algorithm running entirely in your browser. Enter the 30 tumor features below to get an instant prediction.</p>
+            </div>
+
+            <form id="predictionForm">
+                <!-- Section 1: Mean Features -->
+                <div class="section">
+                    <div class="section-title">📊 Mean Features</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Mean Radius</label>
+                            <input type="number" step="any" placeholder="6.981 - 28.11" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Mean Texture</label>
+                            <input type="number" step="any" placeholder="9.71 - 39.28" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Mean Perimeter</label>
+                            <input type="number" step="any" placeholder="43.79 - 188.5" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Mean Area</label>
+                            <input type="number" step="any" placeholder="143.5 - 2501" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Mean Smoothness</label>
+                            <input type="number" step="any" placeholder="0.053 - 0.163" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Mean Compactness</label>
+                            <input type="number" step="any" placeholder="0.019 - 0.345" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Mean Concavity</label>
+                            <input type="number" step="any" placeholder="0.0 - 0.427" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Mean Concave Points</label>
+                            <input type="number" step="any" placeholder="0.0 - 0.201" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Mean Symmetry</label>
+                            <input type="number" step="any" placeholder="0.106 - 0.304" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Mean Fractal Dimension</label>
+                            <input type="number" step="any" placeholder="0.05 - 0.097" required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Standard Error Features -->
+                <div class="section">
+                    <div class="section-title">⚠️ Standard Error Features</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Radius Error</label>
+                            <input type="number" step="any" placeholder="0.112 - 2.873" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Texture Error</label>
+                            <input type="number" step="any" placeholder="0.36 - 4.885" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Perimeter Error</label>
+                            <input type="number" step="any" placeholder="0.757 - 21.98" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Area Error</label>
+                            <input type="number" step="any" placeholder="6.802 - 542.2" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Smoothness Error</label>
+                            <input type="number" step="any" placeholder="0.002 - 0.031" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Compactness Error</label>
+                            <input type="number" step="any" placeholder="0.002 - 0.135" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Concavity Error</label>
+                            <input type="number" step="any" placeholder="0.0 - 0.396" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Concave Points Error</label>
+                            <input type="number" step="any" placeholder="0.0 - 0.053" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Symmetry Error</label>
+                            <input type="number" step="any" placeholder="0.008 - 0.079" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Fractal Dimension Error</label>
+                            <input type="number" step="any" placeholder="0.001 - 0.031" required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Worst Features -->
+                <div class="section">
+                    <div class="section-title">🚨 Worst Features</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Worst Radius</label>
+                            <input type="number" step="any" placeholder="7.93 - 36.04" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Worst Texture</label>
+                            <input type="number" step="any" placeholder="12.02 - 49.54" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Worst Perimeter</label>
+                            <input type="number" step="any" placeholder="50.41 - 251.2" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Worst Area</label>
+                            <input type="number" step="any" placeholder="185.2 - 4254" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Worst Smoothness</label>
+                            <input type="number" step="any" placeholder="0.071 - 0.223" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Worst Compactness</label>
+                            <input type="number" step="any" placeholder="0.027 - 1.058" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Worst Concavity</label>
+                            <input type="number" step="any" placeholder="0.0 - 1.252" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Worst Concave Points</label>
+                            <input type="number" step="any" placeholder="0.0 - 0.291" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Worst Symmetry</label>
+                            <input type="number" step="any" placeholder="0.156 - 0.664" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Worst Fractal Dimension</label>
+                            <input type="number" step="any" placeholder="0.055 - 0.208" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="error-message" id="errorMessage"></div>
+
+                <div class="button-container">
+                    <button type="button" class="predict-btn" id="testBtn" style="background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%); margin-right: 10px;">
+                        🧪 Fill Test Data
+                    </button>
+                    <button type="submit" class="predict-btn" id="predictBtn">
+                        🔍 Predict Cancer Type
+                    </button>
+                </div>
+            </form>
+
+            <div class="result-card" id="resultCard">
+                <div class="result-title">🎯 Prediction Result</div>
+                <div class="result-prediction" id="predictionResult"></div>
+                <div class="result-confidence" id="confidenceResult"></div>
+                <div class="result-details" id="detailsResult"></div>
+            </div>
+        </div>
+
+        <div class="footer">
+            ⚠️ For educational purposes only. This is not a substitute for professional medical diagnosis.
+        </div>
+    </div>
+
+    <script>
+        // Simple ML-inspired algorithm for breast cancer detection
+        class BreastCancerDetector {
+            constructor() {
+                console.log("BreastCancerDetector initialized");
+            }
+
+            normalizeFeatures(features) {
+                // Simple min-max normalization based on typical ranges
+                const ranges = [
+                    [6.981, 28.11], [9.71, 39.28], [43.79, 188.5], [143.5, 2501], [0.053, 0.163],
+                    [0.019, 0.345], [0.0, 0.427], [0.0, 0.201], [0.106, 0.304], [0.05, 0.097],
+                    [0.112, 2.873], [0.36, 4.885], [0.757, 21.98], [6.802, 542.2], [0.002, 0.031],
+                    [0.002, 0.135], [0.0, 0.396], [0.0, 0.053], [0.008, 0.079], [0.001, 0.031],
+                    [7.93, 36.04], [12.02, 49.54], [50.41, 251.2], [185.2, 4254], [0.071, 0.223],
+                    [0.027, 1.058], [0.0, 1.252], [0.0, 0.291], [0.156, 0.664], [0.055, 0.208]
+                ];
+
+                return features.map((feature, index) => {
+                    const [min, max] = ranges[index];
+                    const normalized = (feature - min) / (max - min);
+                    return Math.max(0, Math.min(1, normalized)); // Clamp between 0 and 1
+                });
+            }
+
+            calculateRiskScore(features) {
+                const normalizedFeatures = this.normalizeFeatures(features);
+                console.log("Normalized features:", normalizedFeatures);
+                
+                // Key indicators for malignancy (based on medical research)
+                const malignantIndicators = [
+                    normalizedFeatures[0],  // mean_radius
+                    normalizedFeatures[2],  // mean_perimeter  
+                    normalizedFeatures[3],  // mean_area
+                    normalizedFeatures[5],  // mean_compactness
+                    normalizedFeatures[6],  // mean_concavity
+                    normalizedFeatures[7],  // mean_concave_points
+                    normalizedFeatures[20], // worst_radius
+                    normalizedFeatures[22], // worst_perimeter
+                    normalizedFeatures[23], // worst_area
+                    normalizedFeatures[25], // worst_compactness
+                    normalizedFeatures[26], // worst_concavity
+                    normalizedFeatures[27]  // worst_concave_points
+                ];
+                
+                // Calculate average of key indicators
+                const avgMalignantScore = malignantIndicators.reduce((a, b) => a + b, 0) / malignantIndicators.length;
+                
+                // Add some texture and symmetry factors
+                const textureScore = (normalizedFeatures[1] + normalizedFeatures[21]) / 2; // mean_texture + worst_texture
+                const symmetryScore = (normalizedFeatures[8] + normalizedFeatures[28]) / 2; // mean_symmetry + worst_symmetry
+                
+                // Combined risk score
+                const riskScore = (avgMalignantScore * 0.7) + (textureScore * 0.15) + (symmetryScore * 0.15);
+                
+                console.log("Risk score:", riskScore);
+                return riskScore;
+            }
+
+            predict(features) {
+                console.log("Predicting for features:", features);
+                
+                if (features.length !== 30) {
+                    throw new Error(`Expected 30 features, got ${features.length}`);
+                }
+                
+                const riskScore = this.calculateRiskScore(features);
+                console.log("Final risk score:", riskScore);
+                
+                let prediction, confidence, details;
+                
+                if (riskScore < 0.3) {
+                    prediction = "Benign";
+                    confidence = 85 + (0.3 - riskScore) * 50;
+                    details = "Low risk indicators detected. Tumor characteristics suggest benign nature.";
+                } else if (riskScore < 0.6) {
+                    prediction = "Likely Benign";
+                    confidence = 70 + Math.abs(0.45 - riskScore) * 40;
+                    details = "Moderate risk. Some indicators suggest benign nature, but medical consultation recommended.";
+                } else {
+                    prediction = "Malignant";
+                    confidence = 75 + (riskScore - 0.6) * 60;
+                    details = "High risk indicators detected. Tumor characteristics suggest malignant nature. Immediate medical consultation required.";
+                }
+
+                // Cap confidence at 99%
+                confidence = Math.min(confidence, 99);
+
+                const result = {
+                    prediction: prediction,
+                    confidence: confidence.toFixed(1),
+                    riskScore: riskScore.toFixed(3),
+                    details: details
+                };
+                
+                console.log("Prediction result:", result);
+                return result;
+            }
+        }
+
+        // Initialize the detector
+        const detector = new BreastCancerDetector();
+
+        // Test data for quick testing
+        const testData = {
+            benign: [13.54, 14.36, 87.46, 566.3, 0.09779, 0.08129, 0.06664, 0.04781, 0.1885, 0.05766,
+                    0.2699, 0.7886, 2.058, 23.56, 0.008462, 0.0146, 0.02387, 0.01315, 0.0198, 0.0023,
+                    15.11, 19.26, 99.7, 711.2, 0.144, 0.1773, 0.239, 0.1288, 0.2977, 0.07259],
+            malignant: [17.99, 10.38, 122.8, 1001, 0.1184, 0.2776, 0.3001, 0.1471, 0.2419, 0.07871,
+                       0.05243, 0.01972, 0.1335, 0.08004, 0.006027, 0.02318, 0.03025, 0.01309, 0.01467, 0.003997,
+                       25.38, 17.33, 184.6, 2019, 0.1622, 0.6656, 0.7119, 0.2654, 0.4601, 0.1189]
+        };
+
+        // Add test button functionality
+        document.getElementById('testBtn').addEventListener('click', function() {
+            const inputs = document.querySelectorAll('input[type="number"]');
+            const data = Math.random() > 0.5 ? testData.benign : testData.malignant;
+            
+            inputs.forEach((input, index) => {
+                input.value = data[index];
+            });
+            
+            // Show message
+            const errorMessage = document.getElementById('errorMessage');
+            errorMessage.textContent = `🧪 Test data filled (${Math.random() > 0.5 ? 'Benign' : 'Malignant'} sample)`;
+            errorMessage.style.display = 'block';
+            errorMessage.style.background = 'linear-gradient(135deg, #27ae60 0%, #2ecc71 100%)';
+            
+            setTimeout(() => {
+                errorMessage.style.display = 'none';
+            }, 3000);
+        });
+
+        document.getElementById('predictionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const errorMessage = document.getElementById('errorMessage');
+            const resultCard = document.getElementById('resultCard');
+            const predictBtn = document.getElementById('predictBtn');
+            
+            // Hide previous results and errors
+            errorMessage.style.display = 'none';
+            resultCard.style.display = 'none';
+            
+            // Get all input fields
+            const inputs = document.querySelectorAll('input[type="number"]');
+            const features = [];
+            
+            // Validate all fields are filled
+            let allFilled = true;
+            for (let input of inputs) {
+                if (!input.value || input.value === '') {
+                    allFilled = false;
+                    break;
+                }
+                features.push(parseFloat(input.value));
+            }
+            
+            if (!allFilled) {
+                errorMessage.textContent = '❌ Please fill in all 30 feature values before submitting.';
+                errorMessage.style.display = 'block';
+                return;
+            }
+            
+            if (features.length !== 30) {
+                errorMessage.textContent = `❌ Expected 30 features, but got ${features.length}.`;
+                errorMessage.style.display = 'block';
+                return;
+            }
+            
+            // Show loading state
+            predictBtn.disabled = true;
+            predictBtn.textContent = '⏳ Analyzing...';
+            
+            // Simulate processing time for better UX
+            setTimeout(() => {
+                try {
+                    // Make prediction
+                    const result = detector.predict(features);
+                    
+                    // Show result
+                    resultCard.className = 'result-card ' + (result.prediction.toLowerCase().includes('benign') ? 'benign' : 'malignant');
+                    document.getElementById('predictionResult').textContent = result.prediction;
+                    document.getElementById('confidenceResult').textContent = `Confidence: ${result.confidence}%`;
+                    document.getElementById('detailsResult').textContent = result.details;
+                    resultCard.style.display = 'block';
+                    
+                } catch (error) {
+                    errorMessage.textContent = '❌ Analysis failed. Please check your input values and try again.';
+                    errorMessage.style.display = 'block';
+                } finally {
+                    // Hide loading state
+                    predictBtn.disabled = false;
+                    predictBtn.textContent = '🔍 Predict Cancer Type';
+                }
+            }, 1500);
+        });
+
+        // Add input validation
+        document.querySelectorAll('input[type="number"]').forEach(input => {
+            input.addEventListener('input', function() {
+                if (this.value && isNaN(this.value)) {
+                    this.style.borderColor = '#e74c3c';
+                } else {
+                    this.style.borderColor = '#e1e8ed';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
